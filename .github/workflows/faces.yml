@@ -1,0 +1,26 @@
+# 顔の位置を計算する（管理表のスクリプトが faces/in/ に写真を置くと自動で動く）
+name: 顔の位置を計算
+on:
+  push:
+    paths: ['faces/in/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: faces
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install opencv-python-headless==4.10.0.84
+      - run: python faces/detect.py faces
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add faces/pos.json
+          git diff --cached --quiet && exit 0
+          git commit -m "顔の位置を計算"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
